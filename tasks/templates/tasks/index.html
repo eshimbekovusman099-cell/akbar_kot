@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Jira Clone</title>
+</head>
+<body>
+    <h1>Доски задач</h1>
+
+    <h2>To Do</h2>
+    <ul>
+        {% for task in todo_tasks %}
+            <li>{{ task.title }}</li>
+        {% endfor %}
+    </ul>
+
+    <h2>Go</h2>
+    <ul>
+        {% for task in go_tasks %}
+            <li>{{ task.title }}</li>
+        {% endfor %}
+    </ul>
+
+    <h2>Done</h2>
+    <ul>
+        {% for task in done_tasks %}
+            <li>{{ task.title }}</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>
