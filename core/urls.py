@@ -2,8 +2,28 @@ from django.contrib import admin
 from django.urls import path, include
 from tasks.views import home
 
+# Swagger
+from rest_framework import permissions
+from drf_yasg.views import get_schema_view
+from drf_yasg import openapi
+
+schema_view = get_schema_view(
+    openapi.Info(
+        title="Tasks API",
+        default_version='v1',
+        description="API документация",
+    ),
+    public=True,
+    permission_classes=[permissions.AllowAny],
+)
+
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', home, name='home'),       # Главная страница
-    path('api/', include('tasks.urls')),  # API и Swagger
+    path('', home, name='home'),
+
+    # Swagger UI
+    path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
+    path('redoc/', schema_view.with_ui('redoc', cache_timeout=0), name='schema-redoc'),
+
+    path('api/', include('tasks.urls')),
 ]

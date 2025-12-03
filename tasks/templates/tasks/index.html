@@ -1,31 +1,258 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <title>Jira Clone</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyBoard Improved</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary:#111418; --bg-card:#1C1F24; --bg-card-secondary:#22252B; --bg-header:#0D0F12;
+  --accent-blue:#3B82F6; --accent-yellow:#FACC15; --accent-green:#22C55E; --accent-red:#EF4444;
+  --text-90:rgba(255,255,255,0.9); --text-60:rgba(255,255,255,0.6); --radius:12px; --shadow-blue:0 0 16px rgba(59,130,246,0.4);
+}
+*{box-sizing:border-box;}
+body{margin:0;padding:0;font-family:"Inter",sans-serif;background:var(--bg-primary);color:var(--text-90);}
+a{color:var(--text-90);text-decoration:none;}
+.layout{display:flex;height:100vh;}
+.sidebar{width:240px;background:var(--bg-card);display:flex;flex-direction:column;padding:20px;}
+.sidebar .logo{font-size:20px;font-weight:700;color:var(--accent-blue);margin-bottom:32px;}
+.sidebar a{display:block;padding:8px 12px;margin-bottom:8px;border-radius:var(--radius);cursor:pointer;}
+.sidebar a:hover{background: rgba(59,130,246,0.2);}
+.main{flex:1;display:flex;flex-direction:column;}
+.topbar{padding:12px 24px;background:var(--bg-header);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;}
+.topbar input.search{padding:8px 12px;background:var(--bg-card-secondary);border:none;border-radius:var(--radius);color:var(--text-90);flex:1;min-width:200px;margin-bottom:8px;}
+.topbar .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.topbar .filters select, .topbar .filters input[type="date"]{padding:6px 10px;border-radius:var(--radius);border:none;background:var(--bg-card-secondary);color:var(--text-90);}
+.topbar .filters button{padding:8px 16px;background:var(--accent-blue);border:none;border-radius:var(--radius);color:#fff;cursor:pointer;box-shadow:var(--shadow-blue);}
+.board-wrapper{flex:1;display:flex;gap:24px;padding:24px;overflow-x:auto;}
+.column{width:300px;background:var(--bg-card-secondary);padding:16px;border-radius:var(--radius);display:flex;flex-direction:column;}
+.column-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.column-header .title{font-size:16px;font-weight:600;}
+.column-header .badge{background: rgba(255,255,255,0.08);padding:2px 8px;border-radius:8px;font-size:12px;color:var(--text-60);}
+.task{background:var(--bg-card);padding:16px;border-radius:14px;margin-bottom:16px;cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:transform 0.2s ease, box-shadow 0.2s ease;}
+.task:hover{transform: translateY(-4px);box-shadow:0 0 20px var(--shadow-blue),0 0 30px var(--shadow-blue);}
+.task .title{font-size:16px;font-weight:500;color:var(--text-90);}
+.task .desc{font-size:14px;color:var(--text-60);}
+.task .labels{display:flex;gap:6px;margin-bottom:8px;}
+.task .labels span{padding:2px 6px;border-radius:6px;border:1px solid;font-size:12px;}
+.label.blue{border-color: var(--accent-blue); color: var(--accent-blue);}
+.label.red{border-color: var(--accent-red); color: var(--accent-red);}
+.label.yellow{border-color: var(--accent-yellow); color: var(--accent-yellow);}
+.task .footer{font-size:12px;color:var(--text-60);display:flex;justify-content:space-between;}
+.task-actions{display:flex;gap:6px;margin-top:8px;}
+.task-actions button{flex:1;padding:4px 0;border-radius:6px;border:none;background:var(--bg-card-secondary);color:var(--text-90);cursor:pointer;font-size:12px;}
+.task-actions button:hover{background: var(--accent-blue); color:#fff;}
+.task.trash{opacity:0.5;pointer-events:none;}
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:none;justify-content:center;align-items:center;z-index:100;}
+.modal-content{background:var(--bg-card-secondary);padding:24px;border-radius:var(--radius);width:400px;max-width:90%;display:flex;flex-direction:column;gap:12px;}
+.modal-content h2{margin:0;font-size:18px;color:#fff;}
+.modal-content p{margin:0;color:var(--text-60);}
+.modal-content button{align-self:flex-end;padding:6px 12px;border:none;border-radius:var(--radius);background:var(--accent-blue);color:#fff;cursor:pointer;}
+</style>
 </head>
 <body>
-    <h1>Доски задач</h1>
 
-    <h2>To Do</h2>
-    <ul>
-        {% for task in todo_tasks %}
-            <li>{{ task.title }}</li>
-        {% endfor %}
-    </ul>
+<div class="layout">
+<div class="sidebar">
+<div class="logo">MyBoard</div>
+<a id="btnDashboard">Dashboard</a>
+<a id="btnMyTasks">My Tasks</a>
+<a id="btnArchive">Archive</a>
+<a id="btnTrash">Trash</a>
+</div>
 
-    <h2>Go</h2>
-    <ul>
-        {% for task in go_tasks %}
-            <li>{{ task.title }}</li>
-        {% endfor %}
-    </ul>
+<div class="main">
+<div class="topbar">
+<input class="search" placeholder="Search tasks..."/>
+<div class="filters">
+<select><option>Assignee</option></select>
+<select><option>Priority</option></select>
+<select><option>Labels</option></select>
+<input type="date"/>
+<button id="newTaskBtn">+ New Task</button>
+</div>
+</div>
 
-    <h2>Done</h2>
-    <ul>
-        {% for task in done_tasks %}
-            <li>{{ task.title }}</li>
-        {% endfor %}
-    </ul>
+<div class="board-wrapper">
+
+<!-- Dashboard -->
+<div class="column" data-status="todo">
+<div class="column-header"><div class="title" style="color: var(--accent-blue)">TODO</div><div class="badge">0</div></div>
+</div>
+<div class="column" data-status="inprogress">
+<div class="column-header"><div class="title" style="color: var(--accent-yellow)">IN PROGRESS</div><div class="badge">0</div></div>
+</div>
+<div class="column" data-status="done">
+<div class="column-header"><div class="title" style="color: var(--accent-green)">DONE</div><div class="badge">0</div></div>
+</div>
+
+<!-- Trash -->
+<div class="column" data-status="trash" style="display:none">
+<div class="column-header"><div class="title" style="color: var(--accent-red)">TRASH</div><div class="badge">0</div></div>
+</div>
+
+<!-- Archive -->
+<div class="column" data-status="archive" style="display:none">
+<div class="column-header"><div class="title" style="color: var(--accent-blue)">ARCHIVE</div><div class="badge">0</div></div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="taskModal">
+<div class="modal-content">
+<h2 id="modalTitle">Title</h2>
+<p id="modalDesc">Description</p>
+<p id="modalLabels">Labels: </p>
+<p id="modalFooter">📅 - | 👤 -</p>
+<button id="closeModal">Close</button>
+</div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+
+  const colTodo = document.querySelector('[data-status="todo"]');
+  const colInProgress = document.querySelector('[data-status="inprogress"]');
+  const colDone = document.querySelector('[data-status="done"]');
+  const colTrash = document.querySelector('[data-status="trash"]');
+  const colArchive = document.querySelector('[data-status="archive"]');
+  const columns = [colTodo,colInProgress,colDone,colTrash,colArchive];
+  let dragged = null;
+
+  const btnDashboard = document.getElementById('btnDashboard');
+  const btnMyTasks = document.getElementById('btnMyTasks');
+  const btnArchive = document.getElementById('btnArchive');
+  const btnTrash = document.getElementById('btnTrash');
+  const btnNewTask = document.getElementById('newTaskBtn');
+
+  // ===== Show columns =====
+  function show(cols){
+    columns.forEach(c=>c.style.display='none');
+    cols.forEach(c=>c.style.display='flex');
+  }
+
+  function clearActive(){
+    document.querySelectorAll(".sidebar a").forEach(a=>a.style.background="none");
+  }
+
+  function updateBadge(col){
+    col.querySelector('.badge').textContent = col.querySelectorAll('.task').length;
+  }
+
+  function attachTaskActions(task){
+    const [moveBtn,editBtn,deleteBtn]=task.querySelectorAll('.task-actions button');
+
+    moveBtn.onclick=e=>{
+      e.stopPropagation();
+      const choice=prompt("Move to column (1-TODO,2-IN PROGRESS,3-DONE,4-TRASH,5-ARCHIVE):");
+      const idx=parseInt(choice)-1;
+      if(columns[idx]) columns[idx].appendChild(task);
+      columns.forEach(updateBadge);
+    };
+
+    editBtn.onclick=e=>{
+      e.stopPropagation();
+      const newTitle=prompt('Edit title',task.querySelector('.title').textContent);
+      if(newTitle) task.querySelector('.title').textContent=newTitle;
+      const newDesc=prompt('Edit desc',task.querySelector('.desc').textContent);
+      if(newDesc) task.querySelector('.desc').textContent=newDesc;
+    };
+
+    deleteBtn.onclick=e=>{
+      e.stopPropagation();
+      colTrash.appendChild(task);
+      task.classList.add('trash');
+      columns.forEach(updateBadge);
+    };
+
+    task.onclick=()=>{
+      const modal=document.getElementById('taskModal');
+      modal.style.display='flex';
+      document.getElementById('modalTitle').textContent=task.querySelector('.title').textContent;
+      document.getElementById('modalDesc').textContent=task.querySelector('.desc').textContent;
+      document.getElementById('modalLabels').textContent='Labels: '+[...task.querySelectorAll('.labels span')].map(s=>s.textContent).join(', ');
+      document.getElementById('modalFooter').textContent=task.querySelector('.footer').textContent;
+    };
+
+    task.addEventListener('dragstart',()=>{dragged=task; task.style.opacity='0.6'; task.style.transform='scale(1.05)';});
+    task.addEventListener('dragend',()=>{dragged=null; task.style.opacity='1'; task.style.transform='scale(1)';});
+  }
+
+  // ===== Create task =====
+  function createTask(title,desc,user,labels=['UI']){
+    const date=new Date().toLocaleDateString('ru-RU');
+    const task=document.createElement('div');
+    task.className='task'; task.draggable=true;
+    task.innerHTML=`
+      <div class="title">${title}</div>
+      <div class="desc">${desc}</div>
+      <div class="labels">${labels.map(l=>`<span class="label blue">${l}</span>`).join('')}</div>
+      <div class="footer"><span>📅 ${date}</span><span>👤 ${user}</span></div>
+      <div class="task-actions"><button>Move</button><button>Edit</button><button>Delete</button></div>`;
+    colTodo.appendChild(task);
+    attachTaskActions(task);
+    updateBadge(colTodo);
+  }
+
+  btnNewTask.onclick=()=>{
+    const title=prompt('Task title','New Task');
+    if(!title) return;
+    const desc=prompt('Task description','Description...');
+    const user=prompt('Assignee','Alex');
+    createTask(title,desc,user);
+  };
+
+  // ===== Sidebar buttons =====
+  btnDashboard.onclick = ()=>{
+    clearActive(); btnDashboard.style.background="rgba(59,130,246,0.2)";
+    show([colTodo,colInProgress,colDone]);
+  };
+  btnMyTasks.onclick = ()=>{
+    clearActive(); btnMyTasks.style.background="rgba(59,130,246,0.2)";
+    show([colTodo,colInProgress]);
+  };
+  btnArchive.onclick = ()=>{
+    clearActive(); btnArchive.style.background="rgba(59,130,246,0.2)";
+    show([colArchive]);
+  };
+  btnTrash.onclick = ()=>{
+    clearActive(); btnTrash.style.background="rgba(239,68,68,0.25)";
+    show([colTrash]);
+  };
+
+  // ===== Drag & Drop =====
+  columns.forEach(col=>{
+    col.addEventListener('dragover',e=>{e.preventDefault(); col.style.background='rgba(59,130,246,0.05)';});
+    col.addEventListener('dragleave',e=>{col.style.background='';});
+    col.addEventListener('drop',e=>{
+      e.preventDefault();
+      if(dragged) col.appendChild(dragged);
+      col.style.background='';
+      columns.forEach(updateBadge);
+    });
+  });
+
+  // ===== Search =====
+  document.querySelector('.search').addEventListener('input',e=>{
+    const term=e.target.value.toLowerCase();
+    document.querySelectorAll('.task').forEach(task=>{
+      const text=(task.querySelector('.title').textContent+task.querySelector('.desc').textContent).toLowerCase();
+      task.style.display=text.includes(term)?'flex':'none';
+    });
+  });
+
+  // ===== Modal close =====
+  document.getElementById('closeModal').onclick=()=>document.getElementById('taskModal').style.display='none';
+
+  // ===== Initial view =====
+  btnDashboard.click();
+
+});
+</script>
+
 </body>
 </html>
